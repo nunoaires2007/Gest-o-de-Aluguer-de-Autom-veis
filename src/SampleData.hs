@@ -28,8 +28,8 @@ automoveis = [clio, sw308, rav4, serie5]
 -- Aluguer id cliente automóvel início fim estado
 alugueres :: LAluguer
 alugueres =
-  [ Aluguer 1 1 clio  (Data 2026 11 1) (Data 2026 11 4)  Concluido   -- 3 dias: 3*30*0.95 = 85.5
-  , Aluguer 2 1 rav4  (Data 2026 11 10) (Data 2026 11 20) Reservado  -- 10 dias: 10*70*0.90 = 630
-  , Aluguer 3 2 sw308 (Data 2026 11 5) (Data 2026 11 12) Ativo       -- 7 dias: 7*45*0.90 = 283.5
-  , Aluguer 4 3 clio  (Data 2026 11 8) (Data 2026 11 9)  Cancelado   -- cancelado: não bloqueia, custo ignorado
+  [ Aluguer 1 1 1  (Data 2026 11 1) (Data 2026 11 4)  Concluido   -- 3 dias: 3*30*0.95 = 85.5
+  , Aluguer 2 1 3  (Data 2026 11 10) (Data 2026 11 20) Reservado  -- 10 dias: 10*70*0.90 = 630
+  , Aluguer 3 2 2 (Data 2026 11 5) (Data 2026 11 12) Ativo       -- 7 dias: 7*45*0.90 = 283.5
+  , Aluguer 4 3 1 (Data 2026 11 8) (Data 2026 11 9)  Cancelado   -- cancelado: não bloqueia, custo ignorado
   ]

@@ -34,8 +34,8 @@ data Automovel = Automovel {
 
 data Aluguer = Aluguer {
     aluguerId :: AluguerId
-    , idcliente :: Int
-    , aluguerAuto :: Automovel
+    , idcliente :: ClienteId
+    , aluguerAuto ::AutoId
     , inicio :: Data
     , fim :: Data
     , estado :: Estado

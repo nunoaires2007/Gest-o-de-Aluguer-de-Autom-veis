@@ -18,8 +18,12 @@ diferencaDias :: Data -> Data -> Int
 diferencaDias d1 d2 = paraDias d2 - paraDias d1
 
 -- | Dias cobrados num aluguer (mínimo de 1 dia).
-numDias :: Aluguer -> Int
-numDias a = max 1 (diferencaDias (inicio a) (fim a))
+numDias :: Aluguer -> Maybe Int
+numDias a 
+        | fim a < inicio a  = Nothing
+        | otherwise = Just (max 1 dias)
+        where 
+          dias = diferencaDias(inicio a) (fim a)
 
 -- | Desconto por duração: 10% a partir de 7 dias, 5% a partir de 3, senão 0.
 desconto :: Int -> Double
@@ -29,6 +33,9 @@ desconto n
   | otherwise = 0
 
 -- | Custo = dias * tarifa diária do automóvel * (1 - desconto).
-custoAluguer :: Aluguer -> Double
-custoAluguer a = fromIntegral n * tarifaDia (aluguerAuto a) * (1 - desconto n)
-  where n = numDias a
+custoAluguer :: Automovel -> Aluguer -> Maybe Double
+custoAluguer auto a =  
+  case numDias a of
+    Nothing -> Nothing
+    Just n -> Just (fromIntegral n * tarifaDia auto * (1 - desconto n))
+

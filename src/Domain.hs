@@ -40,7 +40,7 @@ sobrepoe (i1, f1) (i2, f2) = i1 < f2 && i2 < f1
 
 -- | O aluguer bloqueia o automóvel se for desse carro e não estiver cancelado.
 ocupaAutomovel :: AutoId -> Aluguer -> Bool
-ocupaAutomovel aid a = autoId (aluguerAuto a) == aid && estado a /= Cancelado
+ocupaAutomovel aid a = aluguerAuto a == aid && estado a /= Cancelado
 
 -- | O automóvel está livre em [ini, f) se nenhum aluguer que o ocupe se sobrepõe a esse período.
 automovelDisponivel :: LAluguer -> Data -> Data -> Automovel -> Bool
@@ -54,10 +54,18 @@ disponiveis :: LAutomovel -> LAluguer -> Data -> Data -> LAutomovel
 disponiveis autos alus ini f = filter (automovelDisponivel alus ini f) autos
 
 -- | Custo total dos alugueres não cancelados de um cliente.
-custoTotalCliente :: ClienteId -> LAluguer -> Double
-custoTotalCliente cid alus = somaCustos (alugueresDoCliente cid alus)
-  where
-    somaCustos [] = 0
-    somaCustos (a:as)
-      | estado a == Cancelado = somaCustos as
-      | otherwise             = custoAluguer a + somaCustos as
+custoTotalCliente :: ClienteId -> LAutomovel -> LAluguer -> Maybe Double
+custoTotalCliente cid autos alus =
+    somaCustos (alugueresDoCliente cid alus)
+    where
+        somaCustos [] = Just 0
+
+        somaCustos (a:as)
+            | estado a == Cancelado = somaCustos as
+            | otherwise =
+                case procurarAutomovel (aluguerAuto a) autos of
+                    Nothing -> Nothing
+                    Just auto ->
+                        case (custoAluguer auto a, somaCustos as) of
+                            (Just custo, Just total) -> Just (custo + total)
+                            _ -> Nothing
