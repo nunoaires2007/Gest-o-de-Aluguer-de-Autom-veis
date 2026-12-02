@@ -1,0 +1,95 @@
+module RentalsSpec
+  ( testesRentals
+  , correrTestesRentals
+  ) where
+
+import Domain
+import Model
+import Rentals
+import SampleData
+import Validation
+
+nov :: Int -> Data
+nov = Data 2026 11
+
+rav4, serie5 :: Automovel
+rav4   = Automovel 3 "EE-33-FF" "Toyota" "RAV4" SUV 70
+serie5 = Automovel 4 "GG-44-HH" "BMW" "Serie 5" Luxo 120
+
+criar :: ClienteId -> AutoId -> Data -> Data -> Either ErroAluguer LAluguer
+criar = criarAluguer clientes automoveis alugueres
+
+ids :: Either ErroAluguer LAluguer -> Either ErroAluguer [AluguerId]
+ids = fmap (map aluguerId)
+
+estadoDe :: AluguerId -> Either ErroAluguer LAluguer -> Either ErroAluguer (Maybe Estado)
+estadoDe aid = fmap (fmap estado . procurarAluguer aid)
+
+-- alugueres de SampleData com mais um aluguer do BMW só no dia 15
+comDia15 :: LAluguer
+comDia15 = alugueres ++ [Aluguer 5 4 4 (nov 15) (nov 15) Reservado]
+
+estados :: [Estado]
+estados = [Reservado, Ativo, Concluido, Cancelado]
+
+testesRentals :: [(String, Bool)]
+testesRentals =
+  [ ("criar aluguer valido", ids (criar 4 4 (nov 1) (nov 5)) == Right [1, 2, 3, 4, 5])
+  , ("novo aluguer fica Reservado", estadoDe 5 (criar 4 4 (nov 1) (nov 5)) == Right (Just Reservado))
+  , ("proximoId com lista vazia", proximoId [] == 1)
+  , ("proximoId", proximoId alugueres == 5)
+  , ("cliente inexistente", criar 9 4 (nov 1) (nov 5) == Left (ClienteInexistente 9))
+  , ("automovel inexistente", criar 1 9 (nov 1) (nov 5) == Left (AutomovelInexistente 9))
+  , ("cliente e automovel inexistentes", criar 9 9 (nov 1) (nov 5) == Left (ClienteInexistente 9))
+  , ("fim antes do inicio", criar 1 4 (nov 10) (nov 5) == Left PeriodoInvalido)
+  , ("mes 13", criar 1 4 (Data 2026 13 1) (Data 2026 13 3) == Left PeriodoInvalido)
+  , ("sobrepoe um reservado", criar 4 3 (nov 15) (nov 18) == Left (AutomovelIndisponivel 3))
+  , ("sobrepoe um ativo", criar 4 2 (nov 1) (nov 6) == Left (AutomovelIndisponivel 2))
+  , ("comeca quando o outro acaba", ids (criar 4 3 (nov 20) (nov 22)) == Right [1, 2, 3, 4, 5])
+  , ("acaba quando o outro comeca", ids (criar 4 3 (nov 5) (nov 10)) == Right [1, 2, 3, 4, 5])
+  , ("concluido nao bloqueia", ids (criar 4 1 (nov 2) (nov 3)) == Right [1, 2, 3, 4, 5])
+  , ("cancelado nao bloqueia", ids (criar 4 1 (nov 8) (nov 9)) == Right [1, 2, 3, 4, 5])
+  , ("aluguer no mesmo dia bloqueia esse dia",
+      criarAluguer clientes automoveis comDia15 1 4 (nov 15) (nov 15) == Left (AutomovelIndisponivel 4))
+  , ("aluguer no mesmo dia nao bloqueia o dia seguinte",
+      ids (criarAluguer clientes automoveis comDia15 1 4 (nov 16) (nov 17)) == Right [1, 2, 3, 4, 5, 6])
+  , ("automovelDisponivel com aluguer no mesmo dia",
+      not (automovelDisponivel comDia15 (nov 15) (nov 16) serie5))
+  , ("disponiveis com fim antes do inicio", null (disponiveis automoveis alugueres (nov 15) (nov 10)))
+  , ("disponiveis no proprio dia", map autoId (disponiveis automoveis alugueres (nov 15) (nov 15)) == [1, 2, 4])
+  , ("disponiveis de 6 a 8", map autoId (disponiveis automoveis alugueres (nov 6) (nov 8)) == [1, 3, 4])
+  , ("dia seguinte no fim do mes", diaSeguinte (Data 2026 11 30) == Data 2026 12 1)
+  , ("dia seguinte no fim do ano", diaSeguinte (Data 2026 12 30) == Data 2027 1 1)
+  , ("iniciar reservado", estadoDe 2 (iniciarAluguer 2 alugueres) == Right (Just Ativo))
+  , ("iniciar ativo", iniciarAluguer 3 alugueres == Left (TransicaoInvalida Ativo Ativo))
+  , ("concluir ativo", estadoDe 3 (concluirAluguer 3 alugueres) == Right (Just Concluido))
+  , ("concluir reservado", concluirAluguer 2 alugueres == Left (TransicaoInvalida Reservado Concluido))
+  , ("cancelar reservado", estadoDe 2 (cancelarAluguer 2 alugueres) == Right (Just Cancelado))
+  , ("cancelar concluido", cancelarAluguer 1 alugueres == Left (TransicaoInvalida Concluido Cancelado))
+  , ("cancelar cancelado", cancelarAluguer 4 alugueres == Left (TransicaoInvalida Cancelado Cancelado))
+  , ("aluguer inexistente", iniciarAluguer 99 alugueres == Left (AluguerInexistente 99))
+  , ("mudar estado nao mexe nos outros",
+      fmap (filter ((/= 2) . aluguerId)) (iniciarAluguer 2 alugueres) == Right (filter ((/= 2) . aluguerId) alugueres))
+  , ("cancelar liberta o carro",
+      fmap (\alus -> automovelDisponivel alus (nov 15) (nov 18) rav4) (cancelarAluguer 2 alugueres) == Right True)
+  , ("so ha 3 transicoes validas", length [(e1, e2) | e1 <- estados, e2 <- estados, transicaoValida e1 e2] == 3)
+  , ("procurar aluguer", fmap idcliente (procurarAluguer 3 alugueres) == Just 2)
+  , ("procurar aluguer inexistente", procurarAluguer 99 alugueres == Nothing)
+  , ("por estado Cancelado", map aluguerId (alugueresPorEstado Cancelado alugueres) == [4])
+  , ("por estado Ativo", map aluguerId (alugueresPorEstado Ativo alugueres) == [3])
+  , ("do automovel 1", map aluguerId (alugueresDoAutomovel 1 alugueres) == [1, 4])
+  , ("do automovel sem alugueres", null (alugueresDoAutomovel 4 alugueres))
+  , ("por estado e automovel", map aluguerId (alugueresPorEstadoEAutomovel Concluido 1 alugueres) == [1])
+  , ("por estado e automovel sem resultado", null (alugueresPorEstadoEAutomovel Ativo 1 alugueres))
+  , ("filtrar sem criterios", filtrarAlugueres [] alugueres == alugueres)
+  , ("filtrar por cliente e nao cancelados",
+      map aluguerId (filtrarAlugueres [(== 1) . idcliente, (/= Cancelado) . estado] alugueres) == [1, 2])
+  ]
+
+correrTestesRentals :: IO Bool
+correrTestesRentals = do
+  let falhados = [nomeTeste | (nomeTeste, ok) <- testesRentals, not ok]
+      total    = length testesRentals
+  mapM_ (putStrLn . ("FALHOU: " ++)) falhados
+  putStrLn (show (total - length falhados) ++ "/" ++ show total ++ " testes de Rentals passaram")
+  return (null falhados)

@@ -6,6 +6,8 @@ module Domain
   , procurarAutomovel
   , alugueresDoCliente
   , sobrepoe
+  , diaSeguinte
+  , periodoEfetivo
   , ocupaAutomovel
   , automovelDisponivel
   , disponiveis
@@ -40,16 +42,33 @@ alugueresDoCliente cid (a:as)
 sobrepoe :: (Data, Data) -> (Data, Data) -> Bool
 sobrepoe (i1, f1) (i2, f2) = i1 < f2 && i2 < f1
 
--- | O aluguer bloqueia o automóvel se for desse carro e não estiver cancelado.
-ocupaAutomovel :: AutoId -> Aluguer -> Bool
-ocupaAutomovel aid a = aluguerAuto a == aid && estado a /= Cancelado
+-- Convenção 30/360, a mesma de Pricing.
+diaSeguinte :: Data -> Data
+diaSeguinte (Data a m d)
+  | d < 30    = Data a m (d + 1)
+  | m < 12    = Data a (m + 1) 1
+  | otherwise = Data (a + 1) 1 1
 
--- | O automóvel está livre em [ini, f) se nenhum aluguer que o ocupe se sobrepõe a esse período.
+-- Um aluguer no próprio dia é cobrado como 1 dia, por isso também ocupa esse dia.
+periodoEfetivo :: Data -> Data -> Maybe (Data, Data)
+periodoEfetivo i f
+  | f < i     = Nothing
+  | f == i    = Just (i, diaSeguinte i)
+  | otherwise = Just (i, f)
+
+-- | Só os alugueres reservados ou ativos ocupam o carro.
+ocupaAutomovel :: AutoId -> Aluguer -> Bool
+ocupaAutomovel aid a = aluguerAuto a == aid && estado a `elem` [Reservado, Ativo]
+
 automovelDisponivel :: LAluguer -> Data -> Data -> Automovel -> Bool
-automovelDisponivel [] _ _ _ = True
-automovelDisponivel (a:as) ini f auto
-  | ocupaAutomovel (autoId auto) a && sobrepoe (ini, f) (inicio a, fim a) = False
-  | otherwise = automovelDisponivel as ini f auto
+automovelDisponivel alus i f auto =
+  case periodoEfetivo i f of
+    Nothing     -> False
+    Just pedido -> not (any (bloqueia pedido) alus)
+  where
+    bloqueia pedido a =
+      ocupaAutomovel (autoId auto) a
+        && maybe False (sobrepoe pedido) (periodoEfetivo (inicio a) (fim a))
 
 -- | Automóveis disponíveis num período.
 disponiveis :: LAutomovel -> LAluguer -> Data -> Data -> LAutomovel
