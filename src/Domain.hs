@@ -1,6 +1,8 @@
--- | Regras e consultas do domínio (Fase 1): pattern matching, guards e recursão.
+-- | Regras e consultas do domínio.
 module Domain
-  ( procurarCliente
+  ( procurarPor
+  , procurarPorCampo
+  , procurarCliente
   , procurarAutomovel
   , alugueresDoCliente
   , sobrepoe
@@ -10,29 +12,29 @@ module Domain
   , custoTotalCliente
   ) where
 
+import Data.Maybe (listToMaybe)
 import Model
 import Pricing (custoAluguer)
 
--- | Procura um cliente pelo identificador.
-procurarCliente :: ClienteId -> LCliente -> Maybe Cliente
-procurarCliente _ [] = Nothing
-procurarCliente i (c:cs)
-  | clienteId c == i = Just c
-  | otherwise        = procurarCliente i cs
+-- | Primeiro elemento que satisfaz o predicado.
+procurarPor :: (a -> Bool) -> [a] -> Maybe a
+procurarPor p = listToMaybe . filter p
 
--- | Procura um automóvel pelo identificador.
+procurarPorCampo :: Eq b => (a -> b) -> b -> [a] -> Maybe a
+procurarPorCampo campo v = procurarPor ((== v) . campo)
+
+procurarCliente :: ClienteId -> LCliente -> Maybe Cliente
+procurarCliente = procurarPorCampo clienteId
+
 procurarAutomovel :: AutoId -> LAutomovel -> Maybe Automovel
-procurarAutomovel _ [] = Nothing
-procurarAutomovel i (a:as)
-  | autoId a == i = Just a
-  | otherwise     = procurarAutomovel i as
+procurarAutomovel = procurarPorCampo autoId
 
 -- | Alugueres de um cliente.
 alugueresDoCliente :: ClienteId -> LAluguer -> LAluguer
 alugueresDoCliente _ [] = []
 alugueresDoCliente cid (a:as)
   | idcliente a == cid = a : alugueresDoCliente cid as
-  | otherwise               = alugueresDoCliente cid as
+  | otherwise          = alugueresDoCliente cid as
 
 -- | Dois períodos [i1,f1) e [i2,f2) sobrepõem-se se cada um começa antes de o outro acabar.
 sobrepoe :: (Data, Data) -> (Data, Data) -> Bool
