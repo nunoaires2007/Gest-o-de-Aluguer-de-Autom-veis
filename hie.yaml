@@ -1,6 +1,3 @@
 cradle:
-  cabal:
-    - path: "src"
-      component: "lib:renths"
-    - path: "test"
-      component: "test:renths-test"
+  direct:
+    arguments: ["-isrc", "-itest"]
