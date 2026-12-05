@@ -14,7 +14,9 @@ Aplicação para gerir uma empresa de aluguer de automóveis com três listas: c
 - atualizar as tarifas dos automóveis;
 - criar alugueres, validando o cliente, o automóvel, o período e a disponibilidade;
 - iniciar, cancelar e concluir alugueres, respeitando as transições entre estados;
-- pesquisar e filtrar alugueres por estado e por automóvel.
+- pesquisar e filtrar alugueres por estado e por automóvel;
+- calcular receitas (total, por automóvel e por categoria), a duração média dos alugueres e um resumo financeiro;
+- contar alugueres por cliente e por estado e ordenar os clientes que mais gastam e os automóveis mais alugados.
 
 O projeto evolui em três fases, de acordo com a framework da unidade curricular:
 
@@ -45,14 +47,15 @@ O projeto evolui em três fases, de acordo com a framework da unidade curricular
 | Módulo | Conteúdo |
 |---|---|
 | `Model.hs` | Tipos de dados. |
-| `Pricing.hs` | `diferencaDias`, `numDias` (mínimo 1 dia), `desconto` (5% a partir de 3 dias, 10% a partir de 7) e `custoAluguer`. |
+| `Pricing.hs` | `diferencaDias`, `numDias` (mínimo 1 dia), `desconto` (5% a partir de 3 dias, 10% a partir de 7) `custoAluguer` e `custoDoAluguer` (procura o automóvel na lista e calcula o custo). |
 | `Domain.hs` | Pesquisa genérica, consultas e regras de disponibilidade (abaixo). |
 | `Fleet.hs` | Gestão de clientes e automóveis: adicionar, validar, pesquisar, filtrar, ordenar e atualizar tarifas. |
 | `Validation.hs` | Validação de novos alugueres e das transições entre estados. |
 | `Rentals.hs` | Gestão de alugueres: criar, mudar estado, pesquisar e filtrar. |
+| `Statistics.hs` | Gestão financeira e estatísticas: receitas, durações, contagens, rankings e resumo financeiro. |
 | `SampleData.hs` | Dados de teste: 4 clientes, 4 automóveis, 4 alugueres. |
 
-Dependências: `Model → Pricing → Domain → Fleet` e `Domain → Validation → Rentals`. `SampleData` depende só de `Model`.
+Dependências: `Model → Pricing → Domain`, e a partir do `Domain`: `→ Fleet`, `→ Validation → Rentals` e `→ Statistics`. `SampleData` depende só de `Model`.
 
 ### Funções do `Domain.hs`
 
@@ -69,7 +72,7 @@ Dependências: `Model → Pricing → Domain → Fleet` e `Domain → Validation
 | `ocupaAutomovel` | O aluguer é desse automóvel e está reservado ou ativo. |
 | `automovelDisponivel` | O automóvel está livre num período. |
 | `disponiveis` | Lista os automóveis livres num período. |
-| `custoTotalCliente` | Soma dos custos dos alugueres não cancelados de um cliente. |
+| `custoTotalCliente` | Soma, com `foldr`, os custos dos alugueres não cancelados de um cliente (`Nothing` se faltar um automóvel ou as datas forem inválidas). |
 
 ### Funções do `Fleet.hs`
 
@@ -98,9 +101,24 @@ Dependências: `Model → Pricing → Domain → Fleet` e `Domain → Validation
 | `alugueresPorEstado`, `alugueresDoAutomovel`, `alugueresPorEstadoEAutomovel` | Filtros de alugueres. |
 | `filtrarAlugueres` | Filtra alugueres por uma lista de critérios. |
 
+### Funções do `Statistics.hs`
+
+Só contam para a receita os alugueres não cancelados. A receita realizada vem dos alugueres concluídos e a prevista dos reservados e ativos. As funções de receita devolvem `Nothing` se algum aluguer tiver um automóvel inexistente ou datas inválidas.
+
+| Função | O que faz |
+|---|---|
+| `receitaTotal` | Receita de todos os alugueres não cancelados. |
+| `receitaPorAutomovel`, `receitaPorCategoria` | Receita de cada automóvel e de cada categoria. |
+| `duracaoMedia` | Duração média, em dias, dos alugueres não cancelados (`Nothing` se não houver nenhum). |
+| `contarPorCliente`, `contarPorEstado` | Número de alugueres de cada cliente e em cada estado. |
+| `totalGastoCliente` | Total gasto por um cliente; `Nothing` se o cliente não existir. |
+| `rankingClientes` | Clientes ordenados do que mais gasta para o que menos gasta. |
+| `rankingAutomoveis` | Automóveis ordenados do mais alugado para o menos alugado. |
+| `resumoFinanceiro` | Receita total, realizada e prevista, número de alugueres faturados e cancelados e valor médio por aluguer. |
+
 Os erros são tipos próprios: `ErroFrota` (ex.: `NifDuplicado`, `MatriculaInvalida`, `TarifaInvalida`) e `ErroAluguer` (ex.: `ClienteInexistente`, `AutomovelIndisponivel`, `TransicaoInvalida`).
 
-Na Fase 1 as funções usavam pattern matching, guards e recursão. Na Fase 2 passam a usar também funções de ordem superior, `map`, `filter`, `foldl`, `any`, `all`, composição, `Maybe` e `Either`.
+Na Fase 1 as funções usavam pattern matching, guards e recursão. Na Fase 2 passam a usar também funções de ordem superior, `map`, `filter`, `foldr`, `foldl`, `any`, `all`, composição, `Maybe` e `Either`.
 
 ## Como usar (ghci)
 
@@ -110,13 +128,13 @@ No terminal, a partir da pasta raiz do projeto:
 
 ```
 cd src
-ghci Rentals.hs Fleet.hs SampleData.hs
+ghci Rentals.hs Fleet.hs Statistics.hs SampleData.hs
 ```
 
 Dentro do ghci, importar os módulos:
 
 ```
-ghci> :m + SampleData Pricing Model Domain Fleet Validation Rentals
+ghci> :m + SampleData Pricing Model Domain Fleet Validation Rentals Statistics
 ```
 
 Exemplos da Fase 1:
@@ -142,6 +160,13 @@ fmap (map aluguerId) (criarAluguer clientes automoveis alugueres 4 4 (Data 2026 
 criarAluguer clientes automoveis alugueres 4 3 (Data 2026 11 15) (Data 2026 11 18)                     -- Left (AutomovelIndisponivel 3)
 cancelarAluguer 1 alugueres                                                      -- Left (TransicaoInvalida Concluido Cancelado)
 map aluguerId (alugueresPorEstado Ativo alugueres)                               -- [3]
+receitaTotal automoveis alugueres                                                -- Just 999.0
+receitaPorCategoria automoveis alugueres                                         -- Just [(Economico,85.5),(Familiar,283.5),(SUV,630.0),(Luxo,0.0)]
+duracaoMedia alugueres                                                           -- Just 6.666666666666667
+contarPorEstado alugueres                                                        -- [(Reservado,1),(Ativo,1),(Concluido,1),(Cancelado,1)]
+totalGastoCliente clientes automoveis alugueres 99                               -- Nothing
+rankingClientes clientes automoveis alugueres                                    -- Just [(1,715.5),(2,283.5),(3,0.0),(4,0.0)]
+resumoFinanceiro automoveis alugueres
 ```
 
 Comandos úteis: `:r` recarrega · `:t função` mostra o tipo · `:m + Módulo` importa um módulo · `:q` sai.
@@ -156,6 +181,7 @@ Na Fase 2 os testes passam a ser automáticos e estão na pasta `test/`:
 |---|---|
 | `FleetSpec.hs` | 41 testes: pesquisa genérica, adicionar clientes e automóveis, validações, filtros, ordenação e tarifas. |
 | `RentalsSpec.hs` | 44 testes: criar alugueres, erros de validação, disponibilidade (incluindo o aluguer no próprio dia), transições de estado, pesquisas e filtros. |
+| `StatisticsSpec.hs` | 34 testes: custos, receitas, duração média, contagens, rankings e resumo financeiro, incluindo listas vazias e automóveis inexistentes. |
 | `Spec.hs` | Corre todos os testes. |
 
 Para correr, no terminal, a partir da pasta raiz do projeto (não dentro de `src`):
@@ -185,11 +211,13 @@ aluguer de carros/
 │   ├── Fleet.hs
 │   ├── Validation.hs
 │   ├── Rentals.hs
+│   ├── Statistics.hs
 │   └── SampleData.hs
 ├── test/
 │   ├── Spec.hs
 │   ├── FleetSpec.hs
-│   └── RentalsSpec.hs
+│   ├── RentalsSpec.hs
+│   └── StatisticsSpec.hs
 ├── docs/
 │   └── testes_fase1.md   relatório de testes
 └── .github/              CODEOWNERS e template de Pull Request
