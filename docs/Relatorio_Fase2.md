@@ -1,9 +1,10 @@
 # Relatório da Fase 2 — Gestão de Aluguer de Automóveis
 
+6 de dezembro de 2026 · Afonso Salgado, Afonso Martins, Nuno Aires
 
 ## 1. Projeto
 
-Na Fase 2, o núcleo da Fase 1 passou a ser uma solução claramente funcional. A lógica de domínio usa agora funções de ordem superior, folds, composição e tratamento explícito de erros com `Maybe` e `Either`. Os 119 testes automáticos passam no GHCi 9.10.3: 41 no Fleet, 44 no Rentals e 34 no Statistics.
+Na Fase 2, o núcleo da Fase 1 passou a ser uma solução claramente funcional. A lógica de domínio usa agora funções de ordem superior, folds, composição e tratamento explícito de erros com `Maybe` e `Either`. Os 105 testes automáticos passam no GHCi 9.10.3: 27 no Fleet, 44 no Rentals e 34 no Statistics.
 
 A aplicação gere uma empresa de aluguer de automóveis a partir de três listas: clientes, automóveis e alugueres. Nesta fase cobre três áreas: a gestão de clientes e automóveis, o ciclo de vida dos alugueres e a análise financeira. A interação com o utilizador, os ficheiros e o menu ficam para a Fase 3.
 
@@ -27,7 +28,7 @@ O modelo da Fase 1 manteve-se sem alterações (`Model.hs`). A Fase 2 acrescento
 | `Estado` | `Reservado`, `Ativo`, `Concluido`, `Cancelado` |
 | `Data` | `Data { ano, mes, dia }` |
 | `Cliente`, `Automovel`, `Aluguer` | Records; o aluguer guarda os ids do cliente e do automóvel |
-| `ErroFrota` (novo) | Erros de clientes e automóveis, ex.: `NifDuplicado`, `MatriculaInvalida` |
+| `ErroFrota` (novo) | Erros de clientes e automóveis, ex.: `NifDuplicado`, `MatriculaDuplicada` |
 | `ErroAluguer` (novo) | Erros de alugueres, ex.: `AutomovelIndisponivel`, `TransicaoInvalida` |
 | `Resumo` (novo) | Record com a receita total, realizada e prevista, contagens e valor médio |
 
@@ -41,11 +42,38 @@ Decisões de modelação:
 
 ## 4. Arquitetura
 
-O código está organizado em oito módulos em `src/`, em camadas. Os quatro módulos novos usam o `Domain`, que por sua vez usa o `Pricing` e o `Model`. Todo o núcleo é puro: o IO fica para o `Main` da Fase 3.
+O código está organizado em oito módulos em `src/`, em camadas. O Fleet só precisa do Model. Os outros três módulos novos usam o `Domain`, que por sua vez usa o `Pricing` e o `Model`. Todo o núcleo é puro: o IO fica para o `Main` da Fase 3.
 
-&#91;embedded content: dependências entre os módulos de src/ · 8 módulos, 4 novos\]
+```mermaid
+graph TD
+  Model["Model<br/>Tipos do domínio"] --> Pricing["Pricing<br/>Datas 30/360 e custos"]
+  Model --> SampleData["SampleData<br/>Dados de teste"]
+  Model --> Fleet["Fleet<br/>Clientes e automóveis"]
+  Pricing --> Domain["Domain<br/>Pesquisas, disponibilidade"]
+  Pricing --> Statistics["Statistics<br/>Receitas e rankings"]
+  Domain --> Validation["Validation<br/>Regras dos alugueres"]
+  Domain --> Rentals["Rentals<br/>Criar e mudar estado"]
+  Domain --> Statistics
+  Validation --> Rentals
+  classDef novo fill:#e3eefc,stroke:#2f6fd6,stroke-width:2px
+  class Fleet,Validation,Rentals,Statistics novo
+```
+
+*A seta vai do módulo usado para o que o usa. A azul, os módulos novos da Fase 2.*
 
 O `Rentals` usa o `Validation` para as regras e o `Domain` para as pesquisas. O `Statistics` usa o `Pricing` para os custos de cada aluguer. Os testes ficam em `test/`, com um ficheiro por área e o `Spec.hs`, que os corre todos.
+
+### Separação entre lógica funcional e IO
+
+O núcleo não tem IO: os oito módulos de `src/` só contêm funções puras, que recebem listas e devolvem listas novas, `Maybe` ou `Either`. Nenhum deles tem `IO` nos tipos nem usa `putStrLn` ou `readFile`.
+
+O único IO do projeto está nos testes, e também aí está separado da lógica:
+
+- `testesFleet :: [(String, Bool)]` é uma lista pura de casos, calculada sem IO (o mesmo para `testesRentals` e `testesStatistics`);
+- `correrTestesFleet :: IO Bool` limita-se a mostrar os resultados dessa lista;
+- `main`, em `Spec.hs`, corre os três e termina com erro se algum caso falhar.
+
+O `Main` da Fase 3 vai seguir a mesma divisão: o menu e a leitura de ficheiros ficam numa camada fina de IO, que chama as funções puras e mostra os resultados. Como os erros já chegam como valores (por exemplo `Left (AutomovelIndisponivel 3)`), essa camada só tem de os transformar em mensagens.
 
 ## 5. Programação funcional
 
@@ -53,14 +81,14 @@ Todas as funções do núcleo são puras: recebem as listas atuais e devolvem li
 
 | Conceito | Onde | Exemplo |
 | --- | --- | --- |
-| Funções de ordem superior | `Domain`, `Fleet`, `Rentals` | `procurarPor :: (a -> Bool) -> [a] -> Maybe a`; `filtrarAutomoveis` recebe uma lista de critérios; `ajustarTarifas` recebe um critério e uma função |
+| Funções de ordem superior | `Domain`, `Fleet` | `procurarPor :: (a -> Bool) -> [a] -> Maybe a`; `filtrarAutomoveis` recebe uma lista de critérios do tipo `Automovel -> Bool` |
 | Aplicação parcial | `Domain`, `Rentals` | `procurarCliente = procurarPorCampo clienteId`; `iniciarAluguer = mudarEstado Ativo` |
 | `map` e `filter` | Todos os módulos novos | `alugueresPorEstado e = filter ((== e) . estado)` |
-| `any` e `all` | `Domain`, `Fleet` | `automovelDisponivel` usa `not (any ...)`; `matriculaValida` usa `all` |
+| `any` e `all` | `Domain`, `Fleet` | `automovelDisponivel` usa `not (any ...)`; `filtrarAutomoveis` usa `all` |
 | `foldr` | `Domain`, `Statistics` | `custoTotalCliente` soma valores `Maybe Double`; `todosJust` junta `[Maybe a]` em `Maybe [a]` |
-| `foldl` | `Fleet`, `Statistics` | `adicionarVarios` acumula um `Either`; `contar` conta os elementos que cumprem um predicado |
-| Composição | Todos os módulos novos | `(== cat) . categoria`; `normalizarMatricula . matricula` |
-| Recursão | `Domain`, `Fleet` | `alugueresDoCliente`; `separar` (divide a matrícula nos blocos) |
+| `foldl` | `Statistics` | `contar` conta os elementos que cumprem um predicado |
+| Composição | Todos os módulos novos | `(== cat) . categoria`; `isInfixOf (minusculas texto) . minusculas . nome` |
+| Recursão | `Domain` | `alugueresDoCliente` |
 
 Dois exemplos representativos:
 
@@ -95,11 +123,11 @@ As validações param no primeiro erro, numa ordem fixa. Um aluguer novo é vali
 
 ## 7. Testes
 
-Os testes passaram a ser automáticos: 119 casos que correm com um só comando e passam todos. Na Fase 1, cada um dos 21 testes era corrido à mão no ghci e comparado com o resultado esperado. Cada caso é um par (descrição, resultado booleano) sobre os dados de `SampleData`, e os que falham aparecem pelo nome.
+Os testes passaram a ser automáticos: 105 casos que correm com um só comando e passam todos. Na Fase 1, cada um dos 21 testes era corrido à mão no ghci e comparado com o resultado esperado. Cada caso é um par (descrição, resultado booleano) sobre os dados de `SampleData`, e os que falham aparecem pelo nome.
 
 | Ficheiro | Casos | O que cobre |
 | --- | --- | --- |
-| `FleetSpec.hs` | 41 | Pesquisa genérica, adicionar clientes e automóveis, validações de NIF e matrícula, filtros, ordenação e tarifas |
+| `FleetSpec.hs` | 27 | Pesquisa genérica, adicionar clientes e automóveis, validação do NIF e de ids, NIF e matrículas repetidos, filtros, ordenação e tarifas |
 | `RentalsSpec.hs` | 44 | Criar alugueres, erros de validação, disponibilidade, aluguer no próprio dia, transições, pesquisas e filtros |
 | `StatisticsSpec.hs` | 34 | Custos, receitas, duração média, contagens, rankings e resumo financeiro |
 
@@ -113,7 +141,7 @@ Para correr, na pasta raiz do projeto:
 ```
 ghci -isrc -itest test/Spec.hs
 ghci> main
-41/41 testes de Fleet passaram
+27/27 testes de Fleet passaram
 44/44 testes de Rentals passaram
 34/34 testes de Statistics passaram
 ```
@@ -130,7 +158,7 @@ Nesta fase entraram três módulos novos e foram resolvidos os pontos abertos na
 | `custoTotalCliente` de um cliente inexistente dava `Just 0` | Novo `totalGastoCliente`, que devolve `Nothing` |
 | Pesquisas recursivas duplicadas | Pesquisa genérica `procurarPor` / `procurarPorCampo` |
 | `custoTotalCliente` com recursão explícita | Reescrito com `foldr` e `map` |
-| Testes manuais no ghci | 119 testes automáticos |
+| Testes manuais no ghci | 105 testes automáticos |
 
 O README foi atualizado com os módulos novos, exemplos de uso e as instruções para correr os testes. Também foram corrigidos dois exemplos da Fase 1 que não compilavam.
 
@@ -143,6 +171,7 @@ Limitações:
 - A convenção 30/360 falha no dia 31 (31 de janeiro a 1 de fevereiro conta 0 dias) e não conhece meses mais curtos.
 - A validação de datas só verifica o mês (1 a 12) e o dia (1 a 31), por isso aceita, por exemplo, 30 de fevereiro.
 - O NIF só é validado pelo número de algarismos (9), sem o dígito de controlo.
+- A matrícula não é validada quanto ao formato: só se impede que se repita.
 - As listas são guardadas em memória e perdem-se ao sair do ghci.
 
 Para a Fase 3:
@@ -158,7 +187,8 @@ O trabalho foi dividido em três áreas, uma por elemento. Cada elemento escreve
 
 | Elemento | Responsabilidade | Ficheiros | Testes |
 | --- | --- | --- | --- |
-| Afonso Martins | Gestão de clientes e automóveis; pesquisa genérica | `Fleet.hs`, `Domain.hs` (pesquisas) | `FleetSpec.hs` (41) |
-| Afonso Salgado | Gestão de alugueres e validações; disponibilidade corrigida | `Validation.hs`, `Rentals.hs`, `Domain.hs` (disponibilidade) | `RentalsSpec.hs` (44) |
-| Nuno AIres | Gestão financeira e estatísticas; `custoTotalCliente` com folds | `Statistics.hs`, `Pricing.hs`, `Domain.hs` (`custoTotalCliente`) | `StatisticsSpec.hs` (34) |
+| A (1) | Gestão de clientes e automóveis; pesquisa genérica | `Fleet.hs`, `Domain.hs` (pesquisas) | `FleetSpec.hs` (27) |
+| B (2) | Gestão de alugueres e validações; disponibilidade corrigida | `Validation.hs`, `Rentals.hs`, `Domain.hs` (disponibilidade) | `RentalsSpec.hs` (44) |
+| C (3) | Gestão financeira e estatísticas; `custoTotalCliente` com folds | `Statistics.hs`, `Pricing.hs`, `Domain.hs` (`custoTotalCliente`) | `StatisticsSpec.hs` (34) |
 
+Falta indicar que elemento corresponde a cada nome.
