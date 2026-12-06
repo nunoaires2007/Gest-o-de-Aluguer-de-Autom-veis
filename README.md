@@ -9,7 +9,7 @@ Aplicação para gerir uma empresa de aluguer de automóveis com três listas: c
 - consultar os alugueres de um cliente;
 - verificar que automóveis estão disponíveis num período de datas;
 - calcular o custo de cada aluguer (e o total de um cliente);
-- adicionar clientes e automóveis, com validação de NIF, matrícula e identificadores repetidos;
+- adicionar clientes e automóveis, validando o NIF e não deixando repetir identificadores, NIF ou matrículas;
 - pesquisar clientes por nome e filtrar e ordenar automóveis por categoria e preço;
 - atualizar as tarifas dos automóveis;
 - criar alugueres, validando o cliente, o automóvel, o período e a disponibilidade;
@@ -55,7 +55,7 @@ O projeto evolui em três fases, de acordo com a framework da unidade curricular
 | `Statistics.hs` | Gestão financeira e estatísticas: receitas, durações, contagens, rankings e resumo financeiro. |
 | `SampleData.hs` | Dados de teste: 4 clientes, 4 automóveis, 4 alugueres. |
 
-Dependências: `Model → Pricing → Domain`, e a partir do `Domain`: `→ Fleet`, `→ Validation → Rentals` e `→ Statistics`. `SampleData` depende só de `Model`.
+Dependências: `Model → Pricing → Domain`, e a partir do `Domain`: `→ Validation → Rentals` e `→ Statistics`. `Fleet` e `SampleData` dependem só de `Model`.
 
 ### Funções do `Domain.hs`
 
@@ -78,16 +78,14 @@ Dependências: `Model → Pricing → Domain`, e a partir do `Domain`: `→ Flee
 
 | Função | O que faz |
 |---|---|
-| `adicionarCliente`, `adicionarClientes` | Acrescenta um ou vários clientes, se forem válidos (`Either ErroFrota`). |
-| `adicionarAutomovel`, `adicionarAutomoveis` | Acrescenta um ou vários automóveis, se forem válidos (`Either ErroFrota`). |
-| `nifValido`, `matriculaValida` | NIF com 9 algarismos; matrícula no formato `XX-XX-XX`. |
-| `procurarClientePorNif`, `procurarAutomovelPorMatricula` | Pesquisas por NIF e por matrícula. |
+| `adicionarCliente` | Acrescenta um cliente, se o id for positivo e único e o NIF válido e único (`Either ErroFrota`). |
+| `adicionarAutomovel` | Acrescenta um automóvel, se o id e a matrícula forem únicos e a tarifa positiva (`Either ErroFrota`). |
+| `nifValido` | O NIF tem 9 algarismos. |
 | `pesquisarClientesPorNome` | Clientes cujo nome contém o texto, sem distinguir maiúsculas. |
-| `daCategoria`, `precoAte`, `precoEntre` | Critérios para filtrar automóveis. |
+| `daCategoria`, `precoAte` | Critérios para filtrar automóveis. |
 | `filtrarAutomoveis` | Filtra automóveis por uma lista de critérios. |
-| `ordenarPorPreco`, `ordenarPorPrecoDesc` | Ordena automóveis pela tarifa diária. |
+| `ordenarPorPreco` | Ordena automóveis pela tarifa diária, do mais barato para o mais caro. |
 | `atualizarTarifa` | Muda a tarifa de um automóvel. |
-| `ajustarTarifas`, `ajustarPercentagem` | Aplica um ajuste às tarifas dos automóveis que cumprem um critério. |
 
 ### Funções do `Validation.hs` e do `Rentals.hs`
 
@@ -116,7 +114,7 @@ Só contam para a receita os alugueres não cancelados. A receita realizada vem 
 | `rankingAutomoveis` | Automóveis ordenados do mais alugado para o menos alugado. |
 | `resumoFinanceiro` | Receita total, realizada e prevista, número de alugueres faturados e cancelados e valor médio por aluguer. |
 
-Os erros são tipos próprios: `ErroFrota` (ex.: `NifDuplicado`, `MatriculaInvalida`, `TarifaInvalida`) e `ErroAluguer` (ex.: `ClienteInexistente`, `AutomovelIndisponivel`, `TransicaoInvalida`).
+Os erros são tipos próprios: `ErroFrota` (ex.: `NifDuplicado`, `MatriculaDuplicada`, `TarifaInvalida`) e `ErroAluguer` (ex.: `ClienteInexistente`, `AutomovelIndisponivel`, `TransicaoInvalida`).
 
 Na Fase 1 as funções usavam pattern matching, guards e recursão. Na Fase 2 passam a usar também funções de ordem superior, `map`, `filter`, `foldr`, `foldl`, `any`, `all`, composição, `Maybe` e `Either`.
 
@@ -153,7 +151,7 @@ Exemplos da Fase 2:
 ```haskell
 map clienteId (pesquisarClientesPorNome "silva" clientes)                        -- [1]
 map autoId (filtrarAutomoveis [daCategoria SUV, precoAte 80] automoveis)         -- [3]
-map autoId (ordenarPorPrecoDesc automoveis)                                      -- [4,3,2,1]
+map autoId (ordenarPorPreco automoveis)                                          -- [1,2,3,4]
 adicionarCliente clientes (Cliente 5 "Eva Lopes" "123456789" "L-100005")         -- Left (NifDuplicado "123456789")
 atualizarTarifa 9 35 automoveis                                                  -- Left (AutomovelNaoEncontrado 9)
 fmap (map aluguerId) (criarAluguer clientes automoveis alugueres 4 4 (Data 2026 11 1) (Data 2026 11 5))  -- Right [1,2,3,4,5]
@@ -179,7 +177,7 @@ Na Fase 2 os testes passam a ser automáticos e estão na pasta `test/`:
 
 | Ficheiro | O que testa |
 |---|---|
-| `FleetSpec.hs` | 41 testes: pesquisa genérica, adicionar clientes e automóveis, validações, filtros, ordenação e tarifas. |
+| `FleetSpec.hs` | 27 testes: pesquisa genérica, adicionar clientes e automóveis, validações, filtros, ordenação e tarifas. |
 | `RentalsSpec.hs` | 44 testes: criar alugueres, erros de validação, disponibilidade (incluindo o aluguer no próprio dia), transições de estado, pesquisas e filtros. |
 | `StatisticsSpec.hs` | 34 testes: custos, receitas, duração média, contagens, rankings e resumo financeiro, incluindo listas vazias e automóveis inexistentes. |
 | `Spec.hs` | Corre todos os testes. |
