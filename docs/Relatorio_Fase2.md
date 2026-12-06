@@ -187,8 +187,8 @@ O trabalho foi dividido em três áreas, uma por elemento. Cada elemento escreve
 
 | Elemento | Responsabilidade | Ficheiros | Testes |
 | --- | --- | --- | --- |
-| A (1) | Gestão de clientes e automóveis; pesquisa genérica | `Fleet.hs`, `Domain.hs` (pesquisas) | `FleetSpec.hs` (27) |
-| B (2) | Gestão de alugueres e validações; disponibilidade corrigida | `Validation.hs`, `Rentals.hs`, `Domain.hs` (disponibilidade) | `RentalsSpec.hs` (44) |
-| C (3) | Gestão financeira e estatísticas; `custoTotalCliente` com folds | `Statistics.hs`, `Pricing.hs`, `Domain.hs` (`custoTotalCliente`) | `StatisticsSpec.hs` (34) |
+| Afonso Martins | Gestão de clientes e automóveis; pesquisa genérica | `Fleet.hs`, `Domain.hs` (pesquisas) | `FleetSpec.hs` (27) |
+| Afonso Salgado | Gestão de alugueres e validações; disponibilidade corrigida | `Validation.hs`, `Rentals.hs`, `Domain.hs` (disponibilidade) | `RentalsSpec.hs` (44) |
+| Nuno Aires | Gestão financeira e estatísticas; `custoTotalCliente` com folds | `Statistics.hs`, `Pricing.hs`, `Domain.hs` (`custoTotalCliente`) | `StatisticsSpec.hs` (34) |
 
-Falta indicar que elemento corresponde a cada nome.
+
