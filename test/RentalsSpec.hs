@@ -12,10 +12,6 @@ import Validation
 nov :: Int -> Data
 nov = Data 2026 11
 
-rav4, serie5 :: Automovel
-rav4   = Automovel 3 "EE-33-FF" "Toyota" "RAV4" SUV 70
-serie5 = Automovel 4 "GG-44-HH" "BMW" "Serie 5" Luxo 120
-
 criar :: ClienteId -> AutoId -> Data -> Data -> Either ErroAluguer LAluguer
 criar = criarAluguer clientes automoveis alugueres
 
@@ -86,6 +82,14 @@ testesRentals =
   , ("filtrar sem criterios", filtrarAlugueres [] alugueres == alugueres)
   , ("filtrar por cliente e nao cancelados",
       map aluguerId (filtrarAlugueres [(== 1) . idcliente, (/= Cancelado) . estado] alugueres) == [1, 2])
+
+  , ("filtrarPor com varios criterios", filtrarPor [even, (> 2)] [1, 2, 3, 4, 6 :: Int] == [4, 6])
+  , ("filtrarPor sem criterios", filtrarPor [] [1, 2, 3 :: Int] == [1, 2, 3])
+  , ("criterio com valor", filtrarPor (criterio (<) (Just 2)) [1, 2, 3 :: Int] == [3])
+  , ("criterio sem valor", filtrarPor (criterio (<) Nothing) [1, 2, 3 :: Int] == [1, 2, 3])
+  , ("proximoIdPor para clientes", proximoIdPor clienteId clientes == 5)
+  , ("proximoIdPor com lista vazia", proximoIdPor autoId [] == 1)
+  , ("proximoIdPor nao reutiliza um id do meio", proximoIdPor id [1, 7, 3] == 8)
   ]
 
 correrTestesRentals :: IO Bool

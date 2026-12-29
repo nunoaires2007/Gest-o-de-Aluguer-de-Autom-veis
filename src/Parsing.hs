@@ -4,7 +4,10 @@ module Parsing
   , ErroDados (..)
   , Registo (..)
   , separar
+  , lerInteiro
+  , lerDecimal
   , lerData
+  , escreverData
   , ficheiroClientes
   , ficheiroAutomoveis
   , ficheiroAlugueres

@@ -1,6 +1,9 @@
 module Domain
   ( procurarPor
   , procurarPorCampo
+  , filtrarPor
+  , criterio
+  , proximoIdPor
   , procurarCliente
   , procurarAutomovel
   , alugueresDoCliente
@@ -24,6 +27,19 @@ procurarPor p xs =
 
 procurarPorCampo :: Eq b => (a -> b) -> b -> [a] -> Maybe a
 procurarPorCampo campo v = procurarPor ((== v) . campo)
+
+-- Elementos que cumprem todos os critérios. Ex.: filtrarPor [daCategoria SUV, precoAte 80] automoveis
+filtrarPor :: [a -> Bool] -> [a] -> [a]
+filtrarPor criterios = filter (\x -> all (\cumpre -> cumpre x) criterios)
+
+-- Critério opcional para juntar a filtrarPor: sem valor, não filtra nada.
+criterio :: (b -> a -> Bool) -> Maybe b -> [a -> Bool]
+criterio _ Nothing  = []
+criterio f (Just v) = [f v]
+
+-- O maior id mais 1; 1 se a lista estiver vazia.
+proximoIdPor :: (a -> Int) -> [a] -> Int
+proximoIdPor campo xs = 1 + maximum (0 : map campo xs)
 
 procurarCliente :: ClienteId -> LCliente -> Maybe Cliente
 procurarCliente = procurarPorCampo clienteId

@@ -2,6 +2,8 @@
 module SampleData
   ( clientes
   , automoveis
+  , rav4
+  , serie5
   , alugueres
   ) where
 

@@ -2,6 +2,7 @@
 module Storage
   ( carregarDados
   , gravarDados
+  , escreverFicheiro
   ) where
 
 import Model

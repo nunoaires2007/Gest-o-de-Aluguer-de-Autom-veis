@@ -12,12 +12,12 @@ module Rentals
   , filtrarAlugueres
   ) where
 
-import Domain (procurarPorCampo)
+import Domain (filtrarPor, procurarPorCampo, proximoIdPor)
 import Model
 import Validation (ErroAluguer (..), transicaoValida, validarNovoAluguer)
 
 proximoId :: LAluguer -> AluguerId
-proximoId alus = 1 + maximum (0 : map aluguerId alus)
+proximoId = proximoIdPor aluguerId
 
 criarAluguer :: LCliente -> LAutomovel -> LAluguer -> ClienteId -> AutoId -> Data -> Data -> Either ErroAluguer LAluguer
 criarAluguer cs autos alus cid aid i f =
@@ -61,4 +61,4 @@ alugueresPorEstadoEAutomovel :: Estado -> AutoId -> LAluguer -> LAluguer
 alugueresPorEstadoEAutomovel e aid = alugueresPorEstado e . alugueresDoAutomovel aid
 
 filtrarAlugueres :: [Aluguer -> Bool] -> LAluguer -> LAluguer
-filtrarAlugueres criterios = filter (\a -> all (\criterio -> criterio a) criterios)
+filtrarAlugueres = filtrarPor

@@ -1,5 +1,5 @@
 module Fleet
-    ( ErroFrota (..)
+  ( ErroFrota (..)
   , nifValido
   , validarNovoCliente
   , validarNovoAutomovel
@@ -18,6 +18,7 @@ module Fleet
 import Data.Char (isDigit, isSpace, toLower)
 import Data.List (isInfixOf, sortBy)
 import Data.Ord (comparing)
+import Domain (filtrarPor)
 import Model
 
 data ErroFrota
@@ -110,7 +111,7 @@ precoAte p = (<= p) . tarifaDia
 
 -- ex: filtrarAutomoveis [daCategoria SUV, precoAte 80] automoveis
 filtrarAutomoveis :: [Automovel -> Bool] -> LAutomovel -> LAutomovel
-filtrarAutomoveis criterios = filter (\a -> all (\criterio -> criterio a) criterios)
+filtrarAutomoveis = filtrarPor
 
 ordenarPorPreco :: LAutomovel -> LAutomovel
 ordenarPorPreco = sortBy (comparing tarifaDia)
