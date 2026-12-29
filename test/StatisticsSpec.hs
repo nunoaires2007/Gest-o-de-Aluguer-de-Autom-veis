@@ -71,12 +71,15 @@ testesStatistics =
   , ("automovel mais alugado", take 1 (rankingAutomoveis automoveis comBMW) == [(4, 2)])
 
   , ("resumo financeiro",
-      resumoFinanceiro automoveis alugueres == Just (Resumo 999 85.5 913.5 3 1 333))
+      resumoFinanceiro automoveis alugueres == Just (Resumo 999 85.5 913.5 1 2 1 333))
   , ("resumo financeiro sem alugueres",
-      resumoFinanceiro automoveis [] == Just (Resumo 0 0 0 0 0 0))
+      resumoFinanceiro automoveis [] == Just (Resumo 0 0 0 0 0 0 0))
   , ("resumo financeiro com carro inexistente", resumoFinanceiro automoveis comCarroInexistente == Nothing)
   , ("realizada mais prevista igual a receita",
       maybe False (\r -> perto (receitaRealizada r + receitaPrevista r) (receita r)) (resumoFinanceiro automoveis comBMW))
+  , ("contagens do resumo somam o total de alugueres",
+      fmap (\r -> numRealizados r + numPrevistos r + numCancelados r) (resumoFinanceiro automoveis comBMW)
+        == Just (length comBMW))
   ]
 
 correrTestesStatistics :: IO Bool

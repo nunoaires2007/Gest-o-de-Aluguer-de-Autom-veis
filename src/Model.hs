@@ -1,10 +1,10 @@
 module Model where
 
 data Categoria = Economico | Familiar | SUV |Luxo
-        deriving (Show, Eq, Ord)
+        deriving (Show, Eq, Ord, Enum, Bounded)
 
 data Estado =  Reservado | Ativo | Concluido | Cancelado
-    deriving (Show, Eq)
+    deriving (Show, Eq, Enum, Bounded)
 
 data Data = Data { ano :: Int, mes :: Int, dia :: Int }
   deriving (Show, Eq, Ord)
@@ -44,3 +44,9 @@ data Aluguer = Aluguer {
 type LCliente = [Cliente]
 type LAutomovel = [Automovel]
 type LAluguer = [Aluguer]
+
+data Dados = Dados
+  { dadosClientes   :: LCliente
+  , dadosAutomoveis :: LAutomovel
+  , dadosAlugueres  :: LAluguer
+  } deriving (Show, Eq)

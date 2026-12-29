@@ -22,7 +22,8 @@ data Resumo = Resumo
   { receita          :: Double
   , receitaRealizada :: Double
   , receitaPrevista  :: Double
-  , numFaturados     :: Int
+  , numRealizados    :: Int
+  , numPrevistos     :: Int
   , numCancelados    :: Int
   , valorMedio       :: Double
   } deriving (Show, Eq)
@@ -112,9 +113,13 @@ resumoFinanceiro autos alus = fmap resumir (comCustos autos alus)
   where
     resumir cs = Resumo
       { receita          = somar cs
-      , receitaRealizada = somar (filter ((== Concluido) . estado . fst) cs)
-      , receitaPrevista  = somar (filter ((/= Concluido) . estado . fst) cs)
-      , numFaturados     = length cs
+      , receitaRealizada = somar realizados
+      , receitaPrevista  = somar previstos
+      , numRealizados    = length realizados
+      , numPrevistos     = length previstos
       , numCancelados    = contar ((== Cancelado) . estado) alus
       , valorMedio       = if null cs then 0 else somar cs / fromIntegral (length cs)
       }
+      where
+        realizados = filter ((== Concluido) . estado . fst) cs
+        previstos  = filter ((/= Concluido) . estado . fst) cs

@@ -62,6 +62,29 @@ testesFleet =
       atualizarTarifa 9 35 automoveis == Left (AutomovelNaoEncontrado 9))
   , ("atualizar para tarifa negativa",
       atualizarTarifa 1 (-5) automoveis == Left (TarifaInvalida (-5)))
+  , ("atualizar para tarifa infinita",
+      atualizarTarifa 1 (1 / 0) automoveis == Left (TarifaInvalida (1 / 0)))
+
+  , ("nome vazio",
+      adicionarCliente clientes (novoCliente { nome = "  " }) == Left (CampoInvalido "nome"))
+  , ("carta de conducao com ;",
+      adicionarCliente clientes (novoCliente { cartaConducao = "L;1" }) == Left (CampoInvalido "carta de condução"))
+  , ("matricula vazia",
+      adicionarAutomovel automoveis (novoAuto { matricula = "" }) == Left (CampoInvalido "matrícula"))
+  , ("modelo com ;",
+      adicionarAutomovel automoveis (novoAuto { modelo = "500;C" }) == Left (CampoInvalido "modelo"))
+
+  , ("remover cliente sem alugueres",
+      fmap (map clienteId) (removerCliente alugueres 4 clientes) == Right [1, 2, 3])
+  , ("remover cliente com alugueres", removerCliente alugueres 1 clientes == Left (ClienteComAlugueres 1))
+  , ("remover cliente so com um cancelado", removerCliente alugueres 3 clientes == Left (ClienteComAlugueres 3))
+  , ("remover cliente inexistente", removerCliente alugueres 99 clientes == Left (ClienteNaoEncontrado 99))
+  , ("remover automovel sem alugueres",
+      fmap (map autoId) (removerAutomovel alugueres 4 automoveis) == Right [1, 2, 3])
+  , ("remover automovel com alugueres",
+      removerAutomovel alugueres 3 automoveis == Left (AutomovelComAlugueres 3))
+  , ("remover automovel inexistente",
+      removerAutomovel alugueres 99 automoveis == Left (AutomovelNaoEncontrado 99))
   ]
 
 correrTestesFleet :: IO Bool

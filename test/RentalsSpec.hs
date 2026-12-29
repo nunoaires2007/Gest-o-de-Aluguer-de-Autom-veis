@@ -43,6 +43,8 @@ testesRentals =
   , ("cliente e automovel inexistentes", criar 9 9 (nov 1) (nov 5) == Left (ClienteInexistente 9))
   , ("fim antes do inicio", criar 1 4 (nov 10) (nov 5) == Left PeriodoInvalido)
   , ("mes 13", criar 1 4 (Data 2026 13 1) (Data 2026 13 3) == Left PeriodoInvalido)
+  , ("dia 31 recusado", criar 1 4 (Data 2026 12 31) (Data 2027 1 2) == Left PeriodoInvalido)
+  , ("dia 30 aceite", ids (criar 1 4 (Data 2026 12 30) (Data 2027 1 2)) == Right [1, 2, 3, 4, 5])
   , ("sobrepoe um reservado", criar 4 3 (nov 15) (nov 18) == Left (AutomovelIndisponivel 3))
   , ("sobrepoe um ativo", criar 4 2 (nov 1) (nov 6) == Left (AutomovelIndisponivel 2))
   , ("comeca quando o outro acaba", ids (criar 4 3 (nov 20) (nov 22)) == Right [1, 2, 3, 4, 5])
