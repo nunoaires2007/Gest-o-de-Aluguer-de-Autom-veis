@@ -1,6 +1,5 @@
 module StatisticsSpec
   ( testesStatistics
-  , correrTestesStatistics
   ) where
 
 import Domain
@@ -8,9 +7,7 @@ import Model
 import Pricing
 import SampleData
 import Statistics
-
-nov :: Int -> Data
-nov = Data 2026 11
+import TestUtils
 
 -- aluguer de um automóvel que não existe
 comCarroInexistente :: LAluguer
@@ -23,10 +20,14 @@ comBMW = alugueres ++ [Aluguer 5 4 4 (nov 21) (nov 23) Concluido, Aluguer 6 1 4 
 cancelados :: LAluguer
 cancelados = filter ((== Cancelado) . estado) alugueres
 
+-- taxa de ocupação do Clio (automóvel 1, com um concluído de 1 a 4 e um cancelado de 8 a 9)
+ocupacaoClio :: Data -> Data -> LAluguer -> Maybe Double
+ocupacaoClio i f alus = taxaOcupacao i f alus clio
+
 perto :: Double -> Double -> Bool
 perto x y = abs (x - y) < 1e-9
 
-testesStatistics :: [(String, Bool)]
+testesStatistics :: [Teste]
 testesStatistics =
   [ ("custoDoAluguer", custoDoAluguer automoveis (Aluguer 1 1 1 (nov 1) (nov 4) Concluido) == Just 85.5)
   , ("custoDoAluguer com carro inexistente", custoDoAluguer automoveis (Aluguer 1 1 9 (nov 1) (nov 4) Concluido) == Nothing)
@@ -80,12 +81,15 @@ testesStatistics =
   , ("contagens do resumo somam o total de alugueres",
       fmap (\r -> numRealizados r + numPrevistos r + numCancelados r) (resumoFinanceiro automoveis comBMW)
         == Just (length comBMW))
-  ]
 
-correrTestesStatistics :: IO Bool
-correrTestesStatistics = do
-  let falhados = [nomeTeste | (nomeTeste, ok) <- testesStatistics, not ok]
-      total    = length testesStatistics
-  mapM_ (putStrLn . ("FALHOU: " ++)) falhados
-  putStrLn (show (total - length falhados) ++ "/" ++ show total ++ " testes de Statistics passaram")
-  return (null falhados)
+  , ("ocupacao do mes todo", ocupacaoClio (nov 1) (Data 2026 12 1) alugueres == Just 0.1)
+  , ("ocupacao so conta os dias dentro do periodo", ocupacaoClio (nov 3) (nov 5) alugueres == Just 0.5)
+  , ("ocupacao total", ocupacaoClio (nov 1) (nov 4) alugueres == Just 1)
+  , ("ocupacao ignora cancelados", ocupacaoClio (nov 8) (nov 9) alugueres == Just 0)
+  , ("ocupacao ignora outros automoveis", ocupacaoClio (nov 10) (nov 20) alugueres == Just 0)
+  , ("ocupacao sem alugueres", ocupacaoClio (nov 1) (nov 4) [] == Just 0)
+  , ("ocupacao de um so dia", ocupacaoClio (nov 2) (nov 2) alugueres == Just 1)
+  , ("ocupacao com fim antes do inicio", ocupacaoClio (nov 4) (nov 1) alugueres == Nothing)
+  , ("ocupacao nao conta o mesmo dia duas vezes",
+      ocupacaoClio (nov 1) (nov 5) (alugueres ++ [Aluguer 5 2 1 (nov 2) (nov 4) Reservado]) == Just 0.75)
+  ]

@@ -1,17 +1,26 @@
 module Main (main) where
 
-import FleetSpec (correrTestesFleet)
-import MessagesSpec (correrTestesMessages)
-import ParsingSpec (correrTestesParsing)
-import RentalsSpec (correrTestesRentals)
-import StatisticsSpec (correrTestesStatistics)
+import Control.Monad (unless)
+import FleetSpec (testesFleet)
+import MessagesSpec (testesMessages)
+import ParsingSpec (testesParsing)
+import PricingSpec (testesPricing)
+import RentalsSpec (testesRentals)
+import ReportsSpec (testesReports)
+import StatisticsSpec (testesStatistics)
 import System.Exit (exitFailure)
+import TestUtils (correrTestes)
 
+-- Se algum teste falhar, o programa acaba com erro, e é assim que o cabal test sabe.
 main :: IO ()
 main = do
-  okFleet <- correrTestesFleet
-  okMessages <- correrTestesMessages
-  okParsing <- correrTestesParsing
-  okRentals <- correrTestesRentals
-  okStatistics <- correrTestesStatistics
-  if okFleet && okMessages && okParsing && okRentals && okStatistics then return () else exitFailure
+  resultados <- mapM (uncurry correrTestes)
+    [ ("Pricing",    testesPricing)
+    , ("Fleet",      testesFleet)
+    , ("Rentals",    testesRentals)
+    , ("Statistics", testesStatistics)
+    , ("Parsing",    testesParsing)
+    , ("Messages",   testesMessages)
+    , ("Reports",    testesReports)
+    ]
+  unless (and resultados) exitFailure

@@ -1,0 +1,57 @@
+cabal-version:      2.4
+name:               renths
+version:            1.0.0
+synopsis:           Gestão de aluguer de automóveis
+description:
+  Aplicação de terminal para gerir clientes, automóveis e alugueres.
+  Projeto semestral de Programação Funcional.
+author:             Afonso Salgado, Afonso Martins, Nuno Aires
+category:           Education
+build-type:         Simple
+extra-doc-files:    README.md
+extra-source-files: data/*.csv
+
+common opcoes
+  default-language: Haskell2010
+  ghc-options:      -Wall
+  build-depends:    base >=4.16 && <5
+
+library
+  import:          opcoes
+  hs-source-dirs:  src
+  exposed-modules:
+    Domain
+    Fleet
+    Input
+    Messages
+    Model
+    Parsing
+    Pricing
+    Rentals
+    Reports
+    SampleData
+    Statistics
+    Storage
+    Validation
+
+executable renths
+  import:         opcoes
+  hs-source-dirs: app
+  main-is:        Main.hs
+  build-depends:  renths
+
+test-suite testes
+  import:         opcoes
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is:        Spec.hs
+  other-modules:
+    FleetSpec
+    MessagesSpec
+    ParsingSpec
+    PricingSpec
+    RentalsSpec
+    ReportsSpec
+    StatisticsSpec
+    TestUtils
+  build-depends:  renths

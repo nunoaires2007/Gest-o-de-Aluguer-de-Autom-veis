@@ -7,6 +7,7 @@ module Domain
   , procurarCliente
   , procurarAutomovel
   , alugueresDoCliente
+  , naoCancelado
   , sobrepoe
   , diaSeguinte
   , periodoEfetivo
@@ -53,6 +54,9 @@ alugueresDoCliente cid (a:as)
   | idcliente a == cid = a : alugueresDoCliente cid as
   | otherwise          = alugueresDoCliente cid as
 
+naoCancelado :: Aluguer -> Bool
+naoCancelado = (/= Cancelado) . estado
+
 -- Períodos semiabertos [i, f): sobrepõem-se se cada um começa antes de o outro acabar.
 sobrepoe :: (Data, Data) -> (Data, Data) -> Bool
 sobrepoe (i1, f1) (i2, f2) = i1 < f2 && i2 < f1
@@ -90,8 +94,7 @@ disponiveis autos alus i f = filter (automovelDisponivel alus i f) autos
 -- Soma os alugueres não cancelados; Nothing se faltar um automóvel ou as datas forem inválidas.
 custoTotalCliente :: ClienteId -> LAutomovel -> LAluguer -> Maybe Double
 custoTotalCliente cid autos alus =
-  foldr somar (Just 0) (map (custoDoAluguer autos) naoCancelados)
+  foldr somar (Just 0) (map (custoDoAluguer autos) (filter naoCancelado (alugueresDoCliente cid alus)))
   where
-    naoCancelados = filter ((/= Cancelado) . estado) (alugueresDoCliente cid alus)
     somar (Just c) (Just total) = Just (c + total)
     somar _ _                   = Nothing

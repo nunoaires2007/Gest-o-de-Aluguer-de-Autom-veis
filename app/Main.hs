@@ -93,6 +93,7 @@ menuRelatorios = correrMenu "Relatórios" "Voltar"
   [ ("Resumo financeiro",                   relatorio "relatorio_financeiro.txt" relatorioFinanceiro)
   , ("Receitas por automóvel e categoria",  relatorio "relatorio_receitas.txt" relatorioReceitas)
   , ("Rankings",                            relatorio "relatorio_rankings.txt" relatorioRankings)
+  , ("Ocupação dos automóveis num período", ocupacao)
   , ("Histórico de um cliente",             historico)
   ]
 
@@ -219,6 +220,10 @@ verDisponiveis dados =
 
 relatorio :: FilePath -> (Dados -> String) -> Acao
 relatorio ficheiro gerar dados = apresentar ficheiro (gerar dados) dados
+
+ocupacao :: Acao
+ocupacao dados =
+  pedirPeriodo dados $ \i f -> relatorio "relatorio_ocupacao.txt" (relatorioOcupacao i f) dados
 
 historico :: Acao
 historico dados =

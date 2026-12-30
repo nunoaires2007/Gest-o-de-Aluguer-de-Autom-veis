@@ -2,6 +2,7 @@
 module SampleData
   ( clientes
   , automoveis
+  , clio
   , rav4
   , serie5
   , alugueres

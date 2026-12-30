@@ -1,12 +1,12 @@
 module FleetSpec
   ( testesFleet
-  , correrTestesFleet
   ) where
 
 import Domain
 import Fleet
 import Model
 import SampleData
+import TestUtils
 
 novoCliente :: Cliente
 novoCliente = Cliente 5 "Eva Lopes" "567891234" "L-100005"
@@ -14,7 +14,7 @@ novoCliente = Cliente 5 "Eva Lopes" "567891234" "L-100005"
 novoAuto :: Automovel
 novoAuto = Automovel 5 "AB-12-CD" "Fiat" "500" Economico 25
 
-testesFleet :: [(String, Bool)]
+testesFleet :: [Teste]
 testesFleet =
   [ ("procurarCliente existente", fmap nome (procurarCliente 2 clientes) == Just "Bruno Costa")
   , ("procurarCliente inexistente", procurarCliente 99 clientes == Nothing)
@@ -86,11 +86,3 @@ testesFleet =
   , ("remover automovel inexistente",
       removerAutomovel alugueres 99 automoveis == Left (AutomovelNaoEncontrado 99))
   ]
-
-correrTestesFleet :: IO Bool
-correrTestesFleet = do
-  let falhados = [descricao | (descricao, ok) <- testesFleet, not ok]
-      total    = length testesFleet
-  mapM_ (putStrLn . ("FALHOU: " ++)) falhados
-  putStrLn (show (total - length falhados) ++ "/" ++ show total ++ " testes de Fleet passaram")
-  return (null falhados)

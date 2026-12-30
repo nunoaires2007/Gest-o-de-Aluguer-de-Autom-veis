@@ -1,0 +1,4 @@
+packages: .
+
+-- Mostra no terminal quantos testes passaram em cada módulo.
+test-show-details: direct

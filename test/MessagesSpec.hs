@@ -1,6 +1,5 @@
 module MessagesSpec
   ( testesMessages
-  , correrTestesMessages
   ) where
 
 import Data.List (isInfixOf)
@@ -10,13 +9,8 @@ import Messages
 import Model
 import Parsing
 import SampleData
+import TestUtils
 import Validation
-
-nov :: Int -> Data
-nov = Data 2026 11
-
-sampleDados :: Dados
-sampleDados = Dados clientes automoveis alugueres
 
 lerCategoria :: String -> Either ErroParsing Categoria
 lerCategoria = lerOpcao CategoriaDesconhecida
@@ -38,7 +32,7 @@ todasAsMensagens =
     [ FicheiroEmFalta "data/clientes.csv", FicheiroIlegivel "data/clientes.csv"
     , LinhaInvalida "clientes.csv" 2 (NaLeitura (NumeroDeCampos 4 3)) ]
 
-testesMessages :: [(String, Bool)]
+testesMessages :: [Teste]
 testesMessages =
   [ ("mensagem de ErroFrota", mensagem (NifDuplicado "123456789") == "Já existe um cliente com o NIF 123456789.")
   , ("mensagem de campo invalido",
@@ -82,11 +76,3 @@ testesMessages =
   , ("texto das opcoes",
       textoOpcoes [minBound .. maxBound :: Categoria] == "1 Economico, 2 Familiar, 3 SUV, 4 Luxo")
   ]
-
-correrTestesMessages :: IO Bool
-correrTestesMessages = do
-  let falhados = [nomeTeste | (nomeTeste, ok) <- testesMessages, not ok]
-      total    = length testesMessages
-  mapM_ (putStrLn . ("FALHOU: " ++)) falhados
-  putStrLn (show (total - length falhados) ++ "/" ++ show total ++ " testes de Messages passaram")
-  return (null falhados)

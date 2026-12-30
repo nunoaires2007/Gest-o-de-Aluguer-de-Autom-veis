@@ -1,16 +1,13 @@
 module RentalsSpec
   ( testesRentals
-  , correrTestesRentals
   ) where
 
 import Domain
 import Model
 import Rentals
 import SampleData
+import TestUtils
 import Validation
-
-nov :: Int -> Data
-nov = Data 2026 11
 
 criar :: ClienteId -> AutoId -> Data -> Data -> Either ErroAluguer LAluguer
 criar = criarAluguer clientes automoveis alugueres
@@ -25,10 +22,7 @@ estadoDe aid = fmap (fmap estado . procurarAluguer aid)
 comDia15 :: LAluguer
 comDia15 = alugueres ++ [Aluguer 5 4 4 (nov 15) (nov 15) Reservado]
 
-estados :: [Estado]
-estados = [Reservado, Ativo, Concluido, Cancelado]
-
-testesRentals :: [(String, Bool)]
+testesRentals :: [Teste]
 testesRentals =
   [ ("criar aluguer valido", ids (criar 4 4 (nov 1) (nov 5)) == Right [1, 2, 3, 4, 5])
   , ("novo aluguer fica Reservado", estadoDe 5 (criar 4 4 (nov 1) (nov 5)) == Right (Just Reservado))
@@ -70,7 +64,9 @@ testesRentals =
       fmap (filter ((/= 2) . aluguerId)) (iniciarAluguer 2 alugueres) == Right (filter ((/= 2) . aluguerId) alugueres))
   , ("cancelar liberta o carro",
       fmap (\alus -> automovelDisponivel alus (nov 15) (nov 18) rav4) (cancelarAluguer 2 alugueres) == Right True)
-  , ("so ha 3 transicoes validas", length [(e1, e2) | e1 <- estados, e2 <- estados, transicaoValida e1 e2] == 3)
+  , ("transicoes validas",
+      [(de, para) | de <- [minBound ..], para <- [minBound ..], transicaoValida de para]
+        == [(Reservado, Ativo), (Reservado, Cancelado), (Ativo, Concluido)])
   , ("procurar aluguer", fmap idcliente (procurarAluguer 3 alugueres) == Just 2)
   , ("procurar aluguer inexistente", procurarAluguer 99 alugueres == Nothing)
   , ("por estado Cancelado", map aluguerId (alugueresPorEstado Cancelado alugueres) == [4])
@@ -83,6 +79,13 @@ testesRentals =
   , ("filtrar por cliente e nao cancelados",
       map aluguerId (filtrarAlugueres [(== 1) . idcliente, (/= Cancelado) . estado] alugueres) == [1, 2])
 
+  , ("alugueres de um cliente", map aluguerId (alugueresDoCliente 1 alugueres) == [1, 2])
+  , ("alugueres de um cliente que nao tem nenhum", null (alugueresDoCliente 4 alugueres))
+  , ("alugueres de um cliente em lista vazia", null (alugueresDoCliente 1 []))
+  , ("periodos que se cruzam", sobrepoe (nov 1, nov 5) (nov 4, nov 8))
+  , ("periodo dentro de outro", sobrepoe (nov 1, nov 10) (nov 4, nov 5))
+  , ("periodos seguidos nao se cruzam", not (sobrepoe (nov 1, nov 5) (nov 5, nov 8)))
+
   , ("filtrarPor com varios criterios", filtrarPor [even, (> 2)] [1, 2, 3, 4, 6 :: Int] == [4, 6])
   , ("filtrarPor sem criterios", filtrarPor [] [1, 2, 3 :: Int] == [1, 2, 3])
   , ("criterio com valor", filtrarPor (criterio (<) (Just 2)) [1, 2, 3 :: Int] == [3])
@@ -91,11 +94,3 @@ testesRentals =
   , ("proximoIdPor com lista vazia", proximoIdPor autoId [] == 1)
   , ("proximoIdPor nao reutiliza um id do meio", proximoIdPor id [1, 7, 3] == 8)
   ]
-
-correrTestesRentals :: IO Bool
-correrTestesRentals = do
-  let falhados = [nomeTeste | (nomeTeste, ok) <- testesRentals, not ok]
-      total    = length testesRentals
-  mapM_ (putStrLn . ("FALHOU: " ++)) falhados
-  putStrLn (show (total - length falhados) ++ "/" ++ show total ++ " testes de Rentals passaram")
-  return (null falhados)

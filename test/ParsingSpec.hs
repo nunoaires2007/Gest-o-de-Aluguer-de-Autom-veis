@@ -1,16 +1,13 @@
 module ParsingSpec
   ( testesParsing
-  , correrTestesParsing
   ) where
 
 import Fleet
 import Model
 import Parsing
 import SampleData
+import TestUtils
 import Validation
-
-nov :: Int -> Data
-nov = Data 2026 11
 
 lerCliente :: String -> Either ErroParsing Cliente
 lerCliente = lerLinha
@@ -30,7 +27,7 @@ textoAlugueres  = escreverRegistos alugueres
 comAlugueres :: String -> Either ErroDados LAluguer
 comAlugueres = fmap dadosAlugueres . construirDados textoClientes textoAutomoveis
 
-testesParsing :: [(String, Bool)]
+testesParsing :: [Teste]
 testesParsing =
   [ ("separar", separar ';' "1;Ana;L-1" == ["1", "Ana", "L-1"])
   , ("separar com campos vazios", separar ';' ";a;" == ["", "a", ""])
@@ -64,7 +61,7 @@ testesParsing =
   , ("escrever aluguer", escreverLinha (Aluguer 1 2 3 (Data 2026 1 5) (nov 4) Ativo) == "1;2;3;2026-01-05;2026-11-04;Ativo")
 
   , ("ler o que se escreveu devolve o mesmo",
-      construirDados textoClientes textoAutomoveis textoAlugueres == Right (Dados clientes automoveis alugueres))
+      construirDados textoClientes textoAutomoveis textoAlugueres == Right sampleDados)
   , ("ficheiros vazios", construirDados "" "" "" == Right (Dados [] [] []))
   , ("fim de linha do Windows", comAlugueres "1;1;1;2026-11-01;2026-11-04;Concluido\r\n" == Right (take 1 alugueres))
   , ("linhas em branco nao mudam a numeracao",
@@ -95,11 +92,3 @@ testesParsing =
       comAlugueres "1;1;1;2026-11-04;2026-11-01;Concluido\n"
         == Left (LinhaInvalida "alugueres.csv" 1 (NoAluguer PeriodoInvalido)))
   ]
-
-correrTestesParsing :: IO Bool
-correrTestesParsing = do
-  let falhados = [nomeTeste | (nomeTeste, ok) <- testesParsing, not ok]
-      total    = length testesParsing
-  mapM_ (putStrLn . ("FALHOU: " ++)) falhados
-  putStrLn (show (total - length falhados) ++ "/" ++ show total ++ " testes de Parsing passaram")
-  return (null falhados)

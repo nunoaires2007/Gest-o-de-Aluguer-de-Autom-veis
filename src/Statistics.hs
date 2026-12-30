@@ -10,11 +10,13 @@ module Statistics
   , rankingClientes
   , rankingAutomoveis
   , resumoFinanceiro
+  , taxaOcupacao
   ) where
 
 import Data.List (sortBy)
+import Data.Maybe (mapMaybe)
 import Data.Ord (comparing)
-import Domain (custoTotalCliente, procurarCliente)
+import Domain (custoTotalCliente, diaSeguinte, naoCancelado, periodoEfetivo, procurarCliente, sobrepoe)
 import Model
 import Pricing (custoDoAluguer, numDias)
 
@@ -27,15 +29,6 @@ data Resumo = Resumo
   , numCancelados    :: Int
   , valorMedio       :: Double
   } deriving (Show, Eq)
-
-categorias :: [Categoria]
-categorias = [Economico, Familiar, SUV, Luxo]
-
-estados :: [Estado]
-estados = [Reservado, Ativo, Concluido, Cancelado]
-
-naoCancelado :: Aluguer -> Bool
-naoCancelado = (/= Cancelado) . estado
 
 contar :: (a -> Bool) -> [a] -> Int
 contar p = foldl (\n x -> if p x then n + 1 else n) 0
@@ -73,7 +66,7 @@ receitaPorAutomovel autos alus = fmap porAutomovel (comCustos autos alus)
 receitaPorCategoria :: LAutomovel -> LAluguer -> Maybe [(Categoria, Double)]
 receitaPorCategoria autos alus = fmap porCategoria (comCustos autos alus)
   where
-    porCategoria cs = map (\cat -> (cat, somar (filter (daCategoria cat . fst) cs))) categorias
+    porCategoria cs = map (\cat -> (cat, somar (filter (daCategoria cat . fst) cs))) [minBound .. maxBound]
     daCategoria cat a = aluguerAuto a `elem` map autoId (filter ((== cat) . categoria) autos)
 
 duracaoMedia :: LAluguer -> Maybe Double
@@ -87,7 +80,7 @@ contarPorCliente :: LCliente -> LAluguer -> [(ClienteId, Int)]
 contarPorCliente cs alus = map (\c -> (clienteId c, contar ((== clienteId c) . idcliente) alus)) cs
 
 contarPorEstado :: LAluguer -> [(Estado, Int)]
-contarPorEstado alus = map (\e -> (e, contar ((== e) . estado) alus)) estados
+contarPorEstado alus = map (\e -> (e, contar ((== e) . estado) alus)) [minBound .. maxBound]
 
 -- Ao contrário de custoTotalCliente, distingue um cliente sem alugueres (Just 0) de um que não existe (Nothing).
 totalGastoCliente :: LCliente -> LAutomovel -> LAluguer -> ClienteId -> Maybe Double
@@ -123,3 +116,17 @@ resumoFinanceiro autos alus = fmap resumir (comCustos autos alus)
       where
         realizados = filter ((== Concluido) . estado . fst) cs
         previstos  = filter ((/= Concluido) . estado . fst) cs
+
+-- Parte dos dias do período em que o automóvel está alugado, de 0 a 1; Nothing se o fim for antes do início.
+-- Conta dias e não alugueres, porque um dia só conta uma vez mesmo que dois alugueres o apanhem
+-- (um concluído não impede outro no mesmo período).
+taxaOcupacao :: Data -> Data -> LAluguer -> Automovel -> Maybe Double
+taxaOcupacao i f alus auto = fmap taxa (periodoEfetivo i f)
+  where
+    taxa (de, ate) = fromIntegral (contar ocupado dias) / fromIntegral (length dias)
+      where
+        dias = takeWhile (< ate) (iterate diaSeguinte de)
+    ocupado d = any (sobrepoe (d, diaSeguinte d)) ocupacoes
+    ocupacoes = mapMaybe periodo (filter doAutomovel alus)
+    doAutomovel a = aluguerAuto a == autoId auto && naoCancelado a
+    periodo a = periodoEfetivo (inicio a) (fim a)
